@@ -37,7 +37,11 @@ static camera *playerCamObj = nullptr;
 // key holds the index position of the chunk in the world, the value is the actual chunk
 static std::vector<std::pair<glm::ivec2, Chunk>> worldChunks = {};
 
+static std::vector<voxel> voxels{};
+
 static TextureAtlasData gameGlobalTextureAtlasData = {};
+
+static bool chunking = true;
 
 // FUNC DECLARATIONS
 static void setup_glfw();
@@ -128,6 +132,30 @@ int main() {
         .textureAtlasHeight = textureAtlasHeight
     };
 
+    // -- UNOPTIMIZED VOXEL RENDERING TEST
+    const auto chunkSpawnPos = glm::vec3(-10.0f);
+    const int chunkSize = 16;
+
+    // creates a chunk of voxels the unoptimized way by just creating 512 separate voxels instead of 1 chunk which equates to 512 draw calls compared to 1
+    for (int x = 0; x < chunkSize; ++x) {
+        for (int y = 0; y < chunkSize; ++y) {
+            for (int z = 0; z < chunkSize; ++z) {
+                // this is the list of blocks currently in the scene
+                voxel currentVoxel(BlockType::DIRT, gameGlobalTextureAtlasData, chunkSpawnPos + glm::vec3(x, y, z));
+
+                currentVoxel.scale = glm::vec3(1.0f, 1.0f, 1.0f);
+                currentVoxel.material = {
+                    .ambient = 0.2f,
+                    .diffuse = 1.0f,
+                    .specular = 0.5f,
+                    .shininess = 2.0f
+                };
+
+                voxels.push_back(currentVoxel);
+            }
+        }
+    }
+
     // -- GENERATE THE WORLD/TERRAIN DATA --
     constexpr int terrainRadius = 16;
     for (int x = -terrainRadius / 2; x < terrainRadius / 2; ++x) {
@@ -195,129 +223,69 @@ void update_inputs() {
     glfwPollEvents();
 }
 void update_render() {
-    //glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     glClearColor(0.4706f, 0.7f, 1.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     glClear(GL_DEPTH_BUFFER_BIT);
-
-    // holds a list of blocks to draw
-    // std::vector<voxel> voxels{};
-
-    // this is the list of blocks currently in the scene
-    //  voxel currentVoxel(BlockType::DIRT, tad, chunckPos + glm::vec3(x, y, z));
-    //
-    //  currentVoxel.scale = glm::vec3(1.0f, 1.0f, 1.0f);
-    //  currentVoxel.material = {
-    //      .ambient = 0.2f,
-    //      .diffuse = 1.0f,
-    //      .specular = 0.5f,
-    //      .shininess = 2.0f
-    //  };
-    //
-    // voxels.push_back(currentVoxel);
-
-    // std::vector<light> lights = {
-    //     light(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 0.0f, 0.0f)),
-    // };
 
     // -- CAMERA --
     playerCamObj->update_cam_view();
     playerCamObj->update_cam_projection();
 
-    // changes the engines current shader program to use the solid color shader program, used when rendering objects that only require a solid color
-    engineShaderProgram->change_shader_program("LightProgram");
-    engineShaderProgram->use();
-
-    // // renders each light source in the light list
-    // for (int i = 0; i < lights.size(); ++i) {
-    //     light *currentLight = &lights[i];
-    //
-    //     const float rotationDir = i % 2 == 0 ? -1 : 1;
-    //
-    //     glm::mat4 _model(1.0f);
-    //     _model = glm::translate(_model, currentLight->position);
-    //     _model = glm::rotate(_model, static_cast<float>(glfwGetTime() * 0.5f) * glm::radians(50.0f * rotationDir), glm::vec3(0.5f, 1.0f, 0.5f));
-    //     _model = glm::scale(_model, glm::vec3(1.0f));
-    //
-    //     const float color_r = (sin(glfwGetTime()) * 1.0f + 1) / 2;
-    //     const float color_g = (cos(glfwGetTime()) * 1.0f + 1) / 2;
-    //     const float color_b = (sin(glfwGetTime()) * 1.0f + 1) / 2;
-    //
-    //     // currentLight->m_color = glm::vec4(
-    //     //     glm::max(color_r, 0.2f),
-    //     //     glm::max(color_b, 0.2f),
-    //     //     glm::max(color_g, 0.2f),
-    //     //     1.0f
-    //     //     );
-    //
-    //     engineShaderProgram->set_mat4("model", _model);
-    //     engineShaderProgram->set_mat4("view", playerCamObj->cameraView);
-    //     engineShaderProgram->set_mat4("projection", playerCamObj->cameraProjection);
-    //
-    //     // set shader program uniform [LIGHT OBJ COLOR]
-    //     const GLint _colorLoc = glGetUniformLocation(engineShaderProgram->m_currentShaderProgramID, "color");
-    //     glUniform4fv(_colorLoc, 1, glm::value_ptr(currentLight->m_color));
-    //
-    //     // draws this object
-    //     currentLight->draw_obj();
-    // }
-
     // changes the engines current shader program to use the texture shader program, used when rendering objects with textures
-    engineShaderProgram->change_shader_program("TextureProgram");
-    engineShaderProgram->use();
+    //engineShaderProgram->change_shader_program("TextureProgram");
+    //engineShaderProgram->use();
 
-    // // -- RENDER VOXELS --
-    // for (auto &i : voxels) {
-    //     voxel *currentVoxel = &i;
-    //
-    //     // sets the current cameras location uniform in the current fragment shader
-    //     engineShaderProgram->set_vec3("viewPos", playerCamObj->cameraPos);
-    //
-    //     glm::mat4 _model(1.0f);
-    //     _model = glm::translate(_model, currentVoxel->position);//glm::vec3(newPosX, newPosY, newPosZ));
-    //     _model = glm::scale(_model, currentVoxel->scale);
-    //
-    //     auto lightColorVec = glm::vec3(lights[0].m_color.r, lights[0].m_color.g, lights[0].m_color.b);
-    //     auto lightViewPos = glm::vec3(playerCamObj->cameraView * glm::vec4(lights[0].position, 1.0f)); // converts the lights position world space to the cameras view space
-    //
-    //     // sets the current engines shader uniforms
-    //     engineShaderProgram->set_vec3("lightColor", lightColorVec);
-    //     engineShaderProgram->set_vec3("lightPos", lightViewPos);
-    //     engineShaderProgram->set_mat4("model", _model);
-    //     engineShaderProgram->set_mat4("view", playerCamObj->cameraView);
-    //     engineShaderProgram->set_mat4("projection", playerCamObj->cameraProjection);
-    //     engineShaderProgram->set_float("material.ambient", currentVoxel->material.ambient);
-    //     engineShaderProgram->set_float("material.diffuse", currentVoxel->material.diffuse);
-    //     engineShaderProgram->set_float("material.specular", currentVoxel->material.specular);
-    //     engineShaderProgram->set_float("material.shininess", currentVoxel->material.shininess);
-    //
-    //     // draws this object
-    //     currentVoxel->draw_obj();
-    // }
+    if (!chunking) {
+        // -- RENDER VOXELS --
+        for (auto &i : voxels) {
+            voxel *currentVoxel = &i;
 
-    // -- RENDER CHUNK --
-    for (auto &currentChunkData: worldChunks) {
-        const auto currentChunk = currentChunkData.second;
+            // sets the current cameras location uniform in the current fragment shader
+            engineShaderProgram->set_vec3("viewPos", playerCamObj->cameraPos);
 
-        auto model = glm::translate(glm::mat4(1.0f), currentChunk.worldPos);
-        //auto lightColorVec = glm::vec3(lights[0].m_color.r, lights[0].m_color.g, lights[0].m_color.b);
-        //auto lightViewPos = glm::vec3(playerCamObj->cameraView * glm::vec4(lights[0].position, 1.0f)); // converts the lights position world space to the cameras view space
+            glm::mat4 _model(1.0f);
+            _model = glm::translate(_model, currentVoxel->position);//glm::vec3(newPosX, newPosY, newPosZ));
+            _model = glm::scale(_model, currentVoxel->scale);
 
-        // sets the current engines shader uniforms
-        engineShaderProgram->set_vec3("viewPos", playerCamObj->cameraPos);
-        //engineShaderProgram->set_vec3("lightColor", lightColorVec);
-        //engineShaderProgram->set_vec3("lightPos", lightViewPos);
-        engineShaderProgram->set_mat4("model", model);
-        engineShaderProgram->set_mat4("view", playerCamObj->cameraView);
-        engineShaderProgram->set_mat4("projection", playerCamObj->cameraProjection);
+            // sets the current engines shader uniforms
+            engineShaderProgram->set_mat4("model", _model);
+            engineShaderProgram->set_mat4("view", playerCamObj->cameraView);
+            engineShaderProgram->set_mat4("projection", playerCamObj->cameraProjection);
+            engineShaderProgram->set_float("material.ambient", currentVoxel->material.ambient);
+            engineShaderProgram->set_float("material.diffuse", currentVoxel->material.diffuse);
+            engineShaderProgram->set_float("material.specular", currentVoxel->material.specular);
+            engineShaderProgram->set_float("material.shininess", currentVoxel->material.shininess);
 
-        engineShaderProgram->set_float("material.ambient", 0.1f);
-        engineShaderProgram->set_float("material.diffuse", 0.2f);
-        engineShaderProgram->set_float("material.specular", 0.2f);
-        engineShaderProgram->set_float("material.shininess", 0.2f);
+            // draws this object
+            currentVoxel->draw_obj();
+        }
+    }
 
-        glBindVertexArray(currentChunk.chunkVAO);
-        glDrawArrays(GL_TRIANGLES, 0, currentChunk.vertexCount);
+    if (chunking) {
+        // -- RENDER CHUNK --
+        for (auto &currentChunkData: worldChunks) {
+            const auto currentChunk = currentChunkData.second;
+
+            auto model = glm::translate(glm::mat4(1.0f), currentChunk.worldPos);
+            //auto lightColorVec = glm::vec3(lights[0].m_color.r, lights[0].m_color.g, lights[0].m_color.b);
+            //auto lightViewPos = glm::vec3(playerCamObj->cameraView * glm::vec4(lights[0].position, 1.0f)); // converts the lights position world space to the cameras view space
+
+            // sets the current engines shader uniforms
+            engineShaderProgram->set_vec3("viewPos", playerCamObj->cameraPos);
+            //engineShaderProgram->set_vec3("lightColor", lightColorVec);
+            //engineShaderProgram->set_vec3("lightPos", lightViewPos);
+            engineShaderProgram->set_mat4("model", model);
+            engineShaderProgram->set_mat4("view", playerCamObj->cameraView);
+            engineShaderProgram->set_mat4("projection", playerCamObj->cameraProjection);
+
+            engineShaderProgram->set_float("material.ambient", 0.1f);
+            engineShaderProgram->set_float("material.diffuse", 0.2f);
+            engineShaderProgram->set_float("material.specular", 0.2f);
+            engineShaderProgram->set_float("material.shininess", 0.2f);
+
+            glBindVertexArray(currentChunk.chunkVAO);
+            glDrawArrays(GL_TRIANGLES, 0, currentChunk.vertexCount);
+        }
     }
 
     // finally swap the buffers to show the new final render
@@ -403,7 +371,6 @@ Chunk generate_chunk_data(glm::vec3 chunkPos) {
 
     return localChunk;
 }
-
 void build_chunks(std::vector<std::pair<glm::ivec2, Chunk>> &chunksList) {
     for (auto &chunkData: chunksList) {
         auto chunkIndex = chunkData.first;
@@ -538,7 +505,6 @@ void build_chunks(std::vector<std::pair<glm::ivec2, Chunk>> &chunksList) {
         glEnableVertexAttribArray(2);
     }
 }
-
 void mouse_callback(GLFWwindow *window, double xpos, double ypos) {
     if (isFirstMouseCall) {
         lastMouseX = xpos;
