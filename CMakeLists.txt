@@ -13,7 +13,9 @@ add_library(glfw STATIC IMPORTED
         src/objects/cpp/light.cpp
         src/objects/headers/light.h
         src/objects/cpp/chunk.cpp
-        src/objects/headers/chunk.h)
+        src/objects/headers/chunk.h
+        src/objects/cpp/world.cpp
+        src/objects/headers/world.h)
 
 set_target_properties(glfw PROPERTIES
         IMPORTED_LOCATION ${GLFW_ROOT}/lib-mingw-w64/libglfw3.a
@@ -34,6 +36,8 @@ add_executable(OpenGL_Tutorial
         src/objects/headers/light.h
         src/objects/cpp/chunk.cpp
         src/objects/headers/chunk.h
+        src/objects/cpp/world.cpp
+        src/objects/headers/world.h
 )
 
 # project root, so shader/texture paths work from any build folder

@@ -35,6 +35,9 @@ struct Vertex {
     // uv coords
     float u = 0;
     float v = 0;
+
+    // block type for textures
+    uint8_t blockType = 0;
 };
 
 class Chunk {
@@ -73,7 +76,6 @@ public:
 
     bool is_solid(int x, int y, int z) const;
     void build_chunk(Chunk& chunk, std::vector<std::pair<glm::vec2, Chunk>> &_worldChunks);
-    void draw_chunk();
     glm::vec2 get_voxel_face_uv_coords();
 };
 

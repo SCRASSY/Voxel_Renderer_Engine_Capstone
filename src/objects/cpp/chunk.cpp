@@ -60,10 +60,6 @@ bool Chunk::is_solid(const int x, const int y, const int z) const {
     return voxels[x][y][z] != 0;
 }
 
-void Chunk::draw_chunk() {
-
-}
-
 glm::vec2 Chunk::get_voxel_face_uv_coords() {
     return glm::vec2(1.0f);
 }
