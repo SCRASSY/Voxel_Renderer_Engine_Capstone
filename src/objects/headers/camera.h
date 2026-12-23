@@ -34,6 +34,7 @@ public:
     float cameraFov = 90.0f;
     float cameraYaw = -90.0f;
     float cameraPitch = 0.0f;
+    float cameraViewDistance = 500.0f;
 
     CameraWindowData camWinData{};
 

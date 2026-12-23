@@ -12,7 +12,7 @@
 #include "glm/glm.hpp"
 
 constexpr int CHUNK_SIZE_X = 16;
-constexpr int CHUNK_SIZE_Y = 128;
+constexpr int CHUNK_SIZE_Y = 256;
 constexpr int CHUNK_SIZE_Z = 16;
 
 struct FaceData {

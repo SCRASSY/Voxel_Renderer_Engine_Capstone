@@ -2,6 +2,7 @@
 #include <print>
 #include <ranges>
 #include <thread>
+#include <cmath>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
@@ -10,10 +11,10 @@
 
 #include "../shaders/headers/Shader.h"
 #include "../dependencies/texture-loader/stb_image.h"
+#include "../dependencies/header_only_files/PerlinNoise.hpp"
 #include "objects/headers/voxel.h"
 #include "objects/headers/camera.h"
 #include "objects/headers/chunk.h"
-#include "objects/headers/light.h"
 #include <tracy/Tracy.hpp>
 
 #include "objects/headers/world.h"
@@ -63,6 +64,9 @@ static bool create_engine_window();
 static Chunk generate_chunk_data(glm::vec3 chunkPos);
 static void generate_terrain_data(std::vector<std::pair<glm::ivec2, Chunk>> &chunksList);
 static void generate_terrain_data_DEPRECATED(std::vector<std::pair<glm::ivec2, Chunk>> &chunksList);
+
+// this will be used later
+static void generate_perlin_noise_world_map();
 
 void mouse_callback(GLFWwindow *window, double xpos, double ypos);
 void scroll_callback(GLFWwindow *window, double xoffset, double yoffset);
@@ -127,24 +131,32 @@ int main() {
     };
     constexpr TextureData2D stoneTextureData = {
         .filePath = PROJECT_ROOT "/textures/stone.png",
-        .textureSlot = GL_TEXTURE0,
+        .textureSlot = GL_TEXTURE1,
+    };
+    constexpr TextureData2D grassTextureData = {
+        .filePath = PROJECT_ROOT "/textures/grass.png",
+        .textureSlot = GL_TEXTURE2,
     };
 
     // loads the dirt & stone texture objects from the target texture file path
     GLuint dirtTextureID = load_texture(dirtTextureData);
     GLuint stoneTextureID = load_texture(stoneTextureData);
+    GLuint grassTextureID = load_texture(grassTextureData);
 
-    // sets the texture slots
-    glUniform1i(glGetUniformLocation(engineShaderProgram->m_currentShaderProgramID, "uDirt"), 1);
-    glUniform1i(glGetUniformLocation(engineShaderProgram->m_currentShaderProgramID, "uStone"), 2);
+    // sets the uniform array of 2D sampler arrays in the fragment shader
+    const GLint units[3] = {0, 1, 2};
+    const GLint samplerArrayLoc = glGetUniformLocation(engineShaderProgram->m_currentShaderProgramID, "uBlocks");
+    glUniform1iv(samplerArrayLoc, 3, units);
 
     // binds the textures to specific slots
-    glActiveTexture(GL_TEXTURE1);
+    glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, dirtTextureID);
 
-    glActiveTexture(GL_TEXTURE2);
+    glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, stoneTextureID);
 
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, grassTextureID);
 
 
     /* enables the ability for the GPU to test which pixels are meant to be in front of others
@@ -854,40 +866,46 @@ void toggle_polygon_mode_callback(GLFWwindow *win, int key, int, int action, int
 }
 
 Chunk generate_chunk_data(glm::vec3 chunkPos) {
+    // generate a perlin noise 2D seed
+    const siv::PerlinNoise perlinNoiseChunkSeed{123456u};
+
+    // perlin noise settings
+    const double frequency = 0.02;
+    const int octaves = 4;
+
     auto localChunk = Chunk(gameGlobalTextureAtlasData, chunkPos);
     localChunk.worldPos = chunkPos;
     localChunk.chunkID = worldChunks.size();
 
     // creates the voxel data in this chunk
     for (int x = 0; x < CHUNK_SIZE_X; ++x) {
-        for (int y = 0; y < CHUNK_SIZE_Y; ++y) {
-            for (int z = 0; z < CHUNK_SIZE_Z; ++z) {
+        for (int z = 0; z < CHUNK_SIZE_Z; ++z) {
 
-                // checks if this chunk is the third iterated then go down the normal chunk data route
-                if (localChunk.chunkID % 3 == 0) {
-                    if (y > CHUNK_SIZE_Y) {
-                        localChunk.voxels[x][y][z] = 0;
-                        continue;
-                    }
-                }
-                else {
+            const int worldX = chunkPos.x + x;
+            const int worldZ = chunkPos.z + z;
+
+            // this is the Y(height) value for the current voxels in this x & z coords
+            double value = perlinNoiseChunkSeed.octave2D_01(worldX * frequency, worldZ * frequency, octaves);
+
+            // converts the double point value into an int value between 0 & the max height level
+            const int currentHeightLevel = std::lerp(0, CHUNK_SIZE_Y, value);
+
+            // this will loop through every Y level in the current pillar(x/z coords) & set its block type
+            for (int y = 0; y < CHUNK_SIZE_Y; ++y) {
+
+                // checks if the current y level is lower than the calculated height
+                if (y < currentHeightLevel) {
+
                     if (y > CHUNK_SIZE_Y / 2) {
-                        localChunk.voxels[x][y][z] = 0;
-                        continue;
+                        localChunk.voxels[x][y][z] = 3;
                     }
+                    else {
+                        localChunk.voxels[x][y][z] = 2;
+                    }
+                    continue;
                 }
 
-                if (localChunk.chunkID % 2 == 0) {
-                    localChunk.voxels[x][y][z] = 2;
-                    continue;
-                }
-                if (y < CHUNK_SIZE_Y / 2) {
-                    localChunk.voxels[x][y][z] = 2;
-                    continue;
-                }
-                if (y == CHUNK_SIZE_Y / 2) {
-                    localChunk.voxels[x][y][z] = 1;
-                }
+                localChunk.voxels[x][y][z] = 0;
             }
         }
     }

@@ -19,7 +19,7 @@ void camera::update_cam_fov(const float newFov) {
 }
 
 void camera::update_cam_projection() {
-    cameraProjection = glm::perspective(glm::radians(cameraFov), static_cast<float>(camWinData.WINDOW_WIDTH)/static_cast<float>(camWinData.WINDOW_HEIGHT), 0.1f, 100.0f);
+    cameraProjection = glm::perspective(glm::radians(cameraFov), static_cast<float>(camWinData.WINDOW_WIDTH)/static_cast<float>(camWinData.WINDOW_HEIGHT), 0.1f, cameraViewDistance);
 }
 
 void camera::update_cam_view() {
