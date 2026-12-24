@@ -29,7 +29,9 @@ public:
     glm::vec3 cameraForward = glm::vec3(0.0f, 0.0f, -1.0f);
     glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
-    float cameraSpeed = 5.0f;
+    float currentCameraSpeed = 5.0f;
+    float minCameraSpeed = 5.0f;
+    float maxCameraSpeed = 50.0f;
     float cameraSensitivity = 0.1f;
     float cameraFov = 90.0f;
     float cameraYaw = -90.0f;
@@ -43,6 +45,7 @@ public:
     void update_cam_fov(float newFov);
     void update_cam_projection();
     void update_cam_view();
+    void update_cam_move_speed(float newSpeed);
 
     void move_cam(MovementDirection movementDir, float deltaTime);
     void rotate_cam(float yaw, float pitch);

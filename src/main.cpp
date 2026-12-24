@@ -53,6 +53,9 @@ static bool bGreedyMeshing = true;
 // this is the entire world terrain data inside a single object
 static world worldTerrain = {};
 
+// the world size in chunks (e.g. 8 means 8 chunks in the x axis & 8 in the z axis or 8x8 = 64 chunks)
+static int terrainRadius = 20;
+
 // FUNC DECLARATIONS
 static void setup_glfw();
 static void update_inputs();
@@ -212,9 +215,9 @@ int main() {
     worldTerrain.worldFaces.resize(6);
 
     // -- GENERATE THE WORLD/TERRAIN DATA --
-    constexpr int terrainRadius = 16;
     for (int x = -terrainRadius / 2; x < terrainRadius / 2; ++x) {
         for (int z = -terrainRadius / 2; z < terrainRadius / 2; ++z) {
+
             const auto worldOrigin = glm::vec3(0.0f, -CHUNK_SIZE_Y / 2, 0.0f);
             const auto newChunkPos = worldOrigin + glm::vec3(CHUNK_SIZE_X * x, 0.0f, CHUNK_SIZE_Z * z);
 
@@ -856,7 +859,8 @@ void mouse_callback(GLFWwindow *window, double xpos, double ypos) {
 void scroll_callback(GLFWwindow */*window*/, double xoffset, double yoffset) {
     if (!bIsCursorLocked) return;
 
-    playerCamObj->update_cam_fov(playerCamObj->cameraFov - yoffset);
+    // updates the cameras movement speed
+    playerCamObj->update_cam_move_speed(playerCamObj->currentCameraSpeed + yoffset);
 }
 void toggle_mouse_lock_callback(GLFWwindow *win, int key, int /*scancode*/, int action, int /*mods*/) {
     if (key == GLFW_KEY_TAB && action == GLFW_PRESS) {

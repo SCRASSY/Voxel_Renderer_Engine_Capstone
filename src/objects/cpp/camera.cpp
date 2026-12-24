@@ -26,8 +26,12 @@ void camera::update_cam_view() {
     cameraView = glm::lookAt(cameraPos, cameraPos + cameraForward, cameraUp);
 }
 
+void camera::update_cam_move_speed(const float newSpeed) {
+    currentCameraSpeed = glm::clamp(newSpeed, minCameraSpeed, maxCameraSpeed);
+}
+
 void camera::move_cam(const MovementDirection movementDir, const float deltaTime) {
-    const float finalCameraSpeed = cameraSpeed * deltaTime;
+    const float finalCameraSpeed = currentCameraSpeed * deltaTime;
     switch (movementDir) {
         case MovementDirection::FORWARD:
             cameraPos += finalCameraSpeed * cameraForward;

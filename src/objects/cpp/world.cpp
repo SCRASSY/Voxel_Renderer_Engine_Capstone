@@ -3,6 +3,3 @@
 //
 
 #include "../headers/world.h"
-
-world::world() {
-}

@@ -21,9 +21,6 @@ public:
      * will be all the vertices used to render the top of every voxel in the world.
      */
     std::vector<std::vector<Vertex>> worldFaces = {};
-
-    world();
 };
-
 
 #endif //OPENGL_TUTORIAL_TERRAIN_H
