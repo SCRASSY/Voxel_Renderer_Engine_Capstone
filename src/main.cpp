@@ -109,6 +109,10 @@ int main() {
     // set fps to uncapped
     glfwSwapInterval(0);
 
+    // this culls all faces of thw worlds voxels which are opposite to the front faces
+    // (e.g. a single voxel will render as normal however, if you move inside the voxel all the faces inside will be invisible)
+    glEnable(GL_CULL_FACE);
+
     // creates a player camera object
     CameraWindowData cwd {
         .WINDOW_WIDTH = WINDOW_WIDTH,
@@ -137,16 +141,21 @@ int main() {
         .filePath = PROJECT_ROOT "/textures/grass.png",
         .textureSlot = GL_TEXTURE2,
     };
+    constexpr TextureData2D sandTextureData = {
+        .filePath = PROJECT_ROOT "/textures/sand.png",
+        .textureSlot = GL_TEXTURE3,
+    };
 
     // loads the dirt & stone texture objects from the target texture file path
     GLuint dirtTextureID = load_texture(dirtTextureData);
     GLuint stoneTextureID = load_texture(stoneTextureData);
     GLuint grassTextureID = load_texture(grassTextureData);
+    GLuint sandTextureID = load_texture(sandTextureData);
 
     // sets the uniform array of 2D sampler arrays in the fragment shader
-    const GLint units[3] = {0, 1, 2};
+    const GLint units[4] = {0, 1, 2, 3};
     const GLint samplerArrayLoc = glGetUniformLocation(engineShaderProgram->m_currentShaderProgramID, "uBlocks");
-    glUniform1iv(samplerArrayLoc, 3, units);
+    glUniform1iv(samplerArrayLoc, 4, units);
 
     // binds the textures to specific slots
     glActiveTexture(GL_TEXTURE0);
@@ -158,6 +167,8 @@ int main() {
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D, grassTextureID);
 
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_2D, sandTextureID);
 
     /* enables the ability for the GPU to test which pixels are meant to be in front of others
      * this allows every 3D model to be drawn correctly rather than triangles being drawn in any order
@@ -870,8 +881,8 @@ Chunk generate_chunk_data(glm::vec3 chunkPos) {
     const siv::PerlinNoise perlinNoiseChunkSeed{123456u};
 
     // perlin noise settings
-    const double frequency = 0.02;
-    const int octaves = 4;
+    const double frequency = 0.005;
+    const int octaves = 5;
 
     auto localChunk = Chunk(gameGlobalTextureAtlasData, chunkPos);
     localChunk.worldPos = chunkPos;
@@ -885,7 +896,7 @@ Chunk generate_chunk_data(glm::vec3 chunkPos) {
             const int worldZ = chunkPos.z + z;
 
             // this is the Y(height) value for the current voxels in this x & z coords
-            double value = perlinNoiseChunkSeed.octave2D_01(worldX * frequency, worldZ * frequency, octaves);
+            double value = perlinNoiseChunkSeed.normalizedOctave2D_01(worldX * frequency, worldZ * frequency, octaves);
 
             // converts the double point value into an int value between 0 & the max height level
             const int currentHeightLevel = std::lerp(0, CHUNK_SIZE_Y, value);
@@ -896,11 +907,13 @@ Chunk generate_chunk_data(glm::vec3 chunkPos) {
                 // checks if the current y level is lower than the calculated height
                 if (y < currentHeightLevel) {
 
+                    // any voxels below the max height half way point will be sand
                     if (y > CHUNK_SIZE_Y / 2) {
                         localChunk.voxels[x][y][z] = 3;
                     }
+                    // otherwise they will be grass
                     else {
-                        localChunk.voxels[x][y][z] = 2;
+                        localChunk.voxels[x][y][z] = 4;
                     }
                     continue;
                 }
