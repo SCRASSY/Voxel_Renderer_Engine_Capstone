@@ -54,7 +54,7 @@ static bool bGreedyMeshing = true;
 static world worldTerrain = {};
 
 // the world size in chunks (e.g. 8 means 8 chunks in the x axis & 8 in the z axis or 8x8 = 64 chunks)
-static int terrainRadius = 20;
+static int terrainRadius = 10;
 
 // FUNC DECLARATIONS
 static void setup_glfw();
@@ -185,45 +185,42 @@ int main() {
         .textureAtlasHeight = textureAtlasHeight
     };
 
-    // -- UNOPTIMIZED VOXEL RENDERING TEST
-    const auto chunkSpawnPos = glm::vec3(-10.0f);
-    const int chunkSize = 16;
+    // if chunking is not active then the generated world will be a small single unoptimized chunk
+    if (!bChunking) {
+        // -- UNOPTIMIZED VOXEL RENDERING TEST
+        const auto chunkSpawnPos = glm::vec3(-10.0f);
+        const int chunkSize = 16;
 
-    // creates a chunk of voxels the unoptimized way by just creating 4,096 separate voxels instead of 1 chunk which equates to 512 draw calls compared to 1
-    for (int x = 0; x < chunkSize; ++x) {
-        for (int y = 0; y < chunkSize; ++y) {
-            for (int z = 0; z < chunkSize; ++z) {
-                // this is the list of blocks currently in the scene
-                voxel currentVoxel(BlockType::DIRT, gameGlobalTextureAtlasData, chunkSpawnPos + glm::vec3(x, y, z));
+        // creates a chunk of voxels the unoptimized way by just creating 4,096 separate voxels instead of 1 chunk which equates to 512 draw calls compared to 1
+        for (int x = 0; x < chunkSize; ++x) {
+            for (int y = 0; y < chunkSize; ++y) {
+                for (int z = 0; z < chunkSize; ++z) {
+                    // this is the list of blocks currently in the scene
+                    voxel currentVoxel(1, chunkSpawnPos + glm::vec3(x, y, z));
 
-                currentVoxel.scale = glm::vec3(1.0f, 1.0f, 1.0f);
-                currentVoxel.material = {
-                    .ambient = 0.2f,
-                    .diffuse = 1.0f,
-                    .specular = 0.5f,
-                    .shininess = 2.0f
-                };
-
-                voxels.push_back(currentVoxel);
+                    currentVoxel.scale = glm::vec3(1.0f, 1.0f, 1.0f);
+                    voxels.push_back(currentVoxel);
+                }
             }
         }
     }
+    else {
+        // initializes the world data
+        glGenVertexArrays(1, &worldTerrain.worldVAO);
+        glGenBuffers(1, &worldTerrain.worldVBO);
+        worldTerrain.worldFaces.resize(6);
 
-    // initializes the world data
-    glGenVertexArrays(1, &worldTerrain.worldVAO);
-    glGenBuffers(1, &worldTerrain.worldVBO);
-    worldTerrain.worldFaces.resize(6);
+        // -- GENERATE THE WORLD/TERRAIN DATA --
+        for (int x = -terrainRadius / 2; x < terrainRadius / 2; ++x) {
+            for (int z = -terrainRadius / 2; z < terrainRadius / 2; ++z) {
 
-    // -- GENERATE THE WORLD/TERRAIN DATA --
-    for (int x = -terrainRadius / 2; x < terrainRadius / 2; ++x) {
-        for (int z = -terrainRadius / 2; z < terrainRadius / 2; ++z) {
+                const auto worldOrigin = glm::vec3(0.0f, -CHUNK_SIZE_Y / 2, 0.0f);
+                const auto newChunkPos = worldOrigin + glm::vec3(CHUNK_SIZE_X * x, 0.0f, CHUNK_SIZE_Z * z);
 
-            const auto worldOrigin = glm::vec3(0.0f, -CHUNK_SIZE_Y / 2, 0.0f);
-            const auto newChunkPos = worldOrigin + glm::vec3(CHUNK_SIZE_X * x, 0.0f, CHUNK_SIZE_Z * z);
-
-            // generates a new game chunk & adds it to the game worlds chunk list
-            const std::pair chunkPair = {glm::vec2(x + terrainRadius, z + terrainRadius), generate_chunk_data(newChunkPos)};
-            worldChunks.emplace_back(chunkPair);
+                // generates a new game chunk & adds it to the game worlds chunk list
+                const std::pair chunkPair = {glm::vec2(x + terrainRadius, z + terrainRadius), generate_chunk_data(newChunkPos)};
+                worldChunks.emplace_back(chunkPair);
+            }
         }
     }
 
@@ -311,10 +308,6 @@ void update_render() {
             engineShaderProgram->set_mat4("model", _model);
             engineShaderProgram->set_mat4("view", playerCamObj->cameraView);
             engineShaderProgram->set_mat4("projection", playerCamObj->cameraProjection);
-            engineShaderProgram->set_float("material.ambient", currentVoxel->material.ambient);
-            engineShaderProgram->set_float("material.diffuse", currentVoxel->material.diffuse);
-            engineShaderProgram->set_float("material.specular", currentVoxel->material.specular);
-            engineShaderProgram->set_float("material.shininess", currentVoxel->material.shininess);
 
             // draws this object
             currentVoxel->draw_obj();

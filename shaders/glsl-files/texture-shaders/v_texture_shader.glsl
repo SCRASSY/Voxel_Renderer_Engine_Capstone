@@ -30,11 +30,13 @@ void main()
     blockType = aBlockType;
 
     // checks if this vertex is apart of any of the voxels side faces, this will be used to determine if a shadow should be used on the current side or not
-    if (aNormal == vec3(1, 0, 0) || aNormal == vec3(-1, 0, 0) || aNormal == vec3(0, 0, 1) || aNormal == vec3(0, 0, -1)) {
-        isShadowSide = 1u;
-    } else {
-        isShadowSide = 0u;
-    }
+//    if (aNormal == vec3(1, 0, 0) || aNormal == vec3(-1, 0, 0) || aNormal == vec3(0, 0, 1) || aNormal == vec3(0, 0, -1)) {
+//        isShadowSide = 1u;
+//    } else {
+//        isShadowSide = 0u;
+//    }
+
+    isShadowSide = 0u;
 
     /* calculates the position for the current vertex in view space only,
      * this is then interpolated between all 3 vertices which make up a single triangle

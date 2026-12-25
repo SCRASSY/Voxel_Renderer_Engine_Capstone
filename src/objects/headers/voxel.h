@@ -6,22 +6,13 @@
 #define OPENGL_TUTORIAL_BLOCK_H
 #include "object.h"
 
-enum class BlockType {
-    DIRT,
-    OAK_LOG,
-    SAND,
-    COBBLESTONE,
-    BLOCK_OF_IRON,
-    BLOCK_OF_DIAMOND
-};
-
 class voxel : public object {
 public:
-    voxel(BlockType type, const TextureAtlasData& tad, glm::vec3 spawnPos);
+    voxel(uint8_t type, glm::vec3 spawnPos);
 
     void create_obj_vao() override;
 
-    BlockType blockType = BlockType::DIRT;
+    uint8_t blockType = 1;
 };
 
 
